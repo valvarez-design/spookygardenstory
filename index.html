@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Garden</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h1>She spent years meticulously tending to her roses until one day</h1>
+            <div class="wreath" id="garden" aria-label="Wreath of roses">
+                <div class="center-message" id="centerMessage" aria-hidden="true"></div>
+            </div>
+
+                <script src="script.js"></script>
+
+                <script>
+                // This inline script initializes the wreath; it waits for the spooky popup to set window.__spookyAllowed = true
+                (function(){
+                const waitAndInit = () => {
+                    if(window.__spookyAllowed === false){
+                        const container = document.getElementById('garden')
+                        container.innerHTML = '<div style="color:#f7c6d1;padding:32px;text-align:center">Access cancelled.</div>'
+                        return
+                    }
+                    if(window.__spookyAllowed !== true){
+                        // not decided yet, poll briefly
+                        return setTimeout(waitAndInit, 60)
+                    }
+
+                    const garden = document.getElementById('garden')
+                    const COUNT = 30, ROSE_SIZE = 72
+
+                    // compact SVG generator 
+                    const svgTemplate = (id) => `
+                        <svg viewBox="0 0 100 100" role="img" aria-labelledby="r${id}-title">
+                            <title id="r${id}-title">A rose. Click to open.</title>
+                            <defs>
+                                <radialGradient id="g${id}" cx="45%" cy="35%" r="80%">
+                                    <stop offset="0%" stop-color="#ffd1e3" />
+                                    <stop offset="55%" stop-color="#e84b7a" />
+                                    <stop offset="100%" stop-color="#8b2b47" />
+                                </radialGradient>
+                            </defs>
+                                        <g class="outer">
+                                            <path class="petal outer1" d="M50 38 C36 30,18 44,30 60 C40 74,50 68,50 38 Z" fill="url(#g${id})" />
+                                            <path class="petal outer2" d="M50 38 C64 30,82 44,70 60 C60 74,50 68,50 38 Z" fill="url(#g${id})" opacity="0.98" />
+                                        </g>
+                                        <!-- reduced petals: two outer + single inner/bud -->
+                                                    <g class="inner">
+                                                        <path class="petal inner1" d="M50 46 C46 42,44 44,48 50 C50 54,50 52,50 46 Z" fill="#ffdbe8" />
+                                                    </g>
+                            <g class="eye-wrap">
+                                <ellipse cx="50" cy="50" rx="9" ry="5.2" fill="#fff" opacity="0.96" />
+                                <circle cx="50" cy="50" r="3.6" fill="#2b4f6f" />
+                                <circle class="pupil" cx="50" cy="50" r="1.4" fill="#000" />
+                            </g>
+                        </svg>`
+
+                    let revealed = false
+
+                    function makeRose(i){
+                        const el = document.createElement('div')
+                        el.className = 'rose'
+                        el.tabIndex = 0
+                        el.innerHTML = svgTemplate(i)
+
+                        el.addEventListener('click', e => firstClick(e.currentTarget))
+                        el.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleRose(el) } })
+                        el.addEventListener('mousemove', e => movePupil(el, e))
+
+                        // remove pointer events on defs so hover works smoothly
+                        const svg = el.querySelector('svg')
+                        if(svg) svg.querySelectorAll('defs').forEach(d => d.style.pointerEvents = 'none')
+
+                        return el
+                    }
+
+                    function firstClick(rose){
+                        if(!revealed){ revealed = true; document.querySelectorAll('.rose').forEach(r => r.classList.add('open')); showMessage() }
+                        else toggleRose(rose)
+                    }
+
+                    function showMessage(){
+                        const msg = document.getElementById('centerMessage')
+                        msg.textContent = 'she realized her roses contained eyes that were watching her.'
+                        msg.classList.add('visible')
+                        msg.setAttribute('aria-hidden','false')
+                    }
+
+                    function toggleRose(el){ el.classList.toggle('open') }
+
+                    function movePupil(el, ev){
+                        const svg = el.querySelector('svg')
+                        if(!svg) return
+                        const pt = svg.createSVGPoint()
+                        pt.x = ev.clientX; pt.y = ev.clientY
+                        const loc = pt.matrixTransform(svg.getScreenCTM().inverse())
+                        const pupil = el.querySelector('.pupil')
+                        if(!pupil) return
+                        const dx = (loc.x - 50) * 0.12
+                        const dy = (loc.y - 50) * 0.12
+                        pupil.style.transform = `translate(${dx}px, ${dy}px)`
+                    }
+
+                    // wreath layout
+                    function populate(){
+                        const size = Math.min(window.innerWidth * 0.8, 560)
+                        garden.style.setProperty('--wreath-size', size + 'px')
+                        const cx = size/2, radius = Math.max(size/2 - ROSE_SIZE, 60)
+                        const frag = document.createDocumentFragment()
+                        for(let i=0;i<COUNT;i++){
+                            const node = makeRose(i)
+                            const angle = (i/COUNT)*Math.PI*2 - Math.PI/2
+                            const x = cx + Math.cos(angle)*radius - ROSE_SIZE/2
+                            const y = cx + Math.sin(angle)*radius - ROSE_SIZE/2
+                            node.style.cssText += `position:absolute;left:${x}px;top:${y}px;width:${ROSE_SIZE}px;height:${ROSE_SIZE}px;transform:rotate(${angle*180/Math.PI + 90}deg)`
+                            frag.appendChild(node)
+                        }
+                        garden.appendChild(frag)
+                    }
+
+                    window.addEventListener('resize', ()=>{ garden.innerHTML=''; populate() })
+                    populate()
+                }
+
+                waitAndInit()
+                })()
+                </script>
+</body>
+</html>
